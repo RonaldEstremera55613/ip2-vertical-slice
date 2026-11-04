@@ -17,6 +17,7 @@ using Application.Features.Courses.DeleteCourse;
 using Domain.Common;
 using FluentValidation;
 using Infrastructure.Persistence;
+using Infrastructure.Authentication;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -41,6 +42,8 @@ builder.Services.AddScoped<IQueryHandler<GetCourseByIdQuery, Result<GetCourseByI
 builder.Services.AddScoped<ICommandHandler<CreateAdmissionCommand, Result<CreateAdmissionResponse>>, CreateAdmissionCommandHandler>();
 builder.Services.AddScoped<IQueryHandler<GetAdmissionByIdQuery, Result<GetAdmissionByIdResponse>>, GetAdmissionByIdQueryHandler>();
 builder.Services.AddScoped<IQueryHandler<GetAllAdmissionsQuery, Result<GetAllAdmissionsResponse>>, GetAllAdmissionsQueryHandler>();
+builder.Services.AddScoped<Application.Abstractions.IPasswordHasher,Infrastructure.Authentication.PasswordHasher>();
+
 
 // API
 builder.Services.AddEndpointsApiExplorer();
@@ -58,55 +61,6 @@ var app = builder.Build();
 
 await app.Services.MigrateAndSeedAsync();
 
-/* Seed data
-using (var scope = app.Services.CreateScope())
-{
-    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    dbContext.Students.AddRange(
-        new Domain.Entities.Student
-        {
-            Id = Guid.NewGuid(),
-            FirstName = "John",
-            LastName = "Doe",
-            Email = "john.doe@example.com",
-            DateOfBirth = new DateTime(2000, 1, 15)
-        },
-        new Domain.Entities.Student
-        {
-            Id = Guid.NewGuid(),
-            FirstName = "Jane",
-            LastName = "Smith",
-            Email = "jane.smith@example.com",
-            DateOfBirth = new DateTime(2001, 5, 20)
-        }
-    );
-
-    dbContext.Courses.AddRange(
-        new Domain.Entities.Course
-        {
-            Id = Guid.NewGuid(),
-            Title = "Introduction to Programming",
-            Code = "CS101",
-            Credits = 3
-        },
-        new Domain.Entities.Course
-        {
-            Id = Guid.NewGuid(),
-            Title = "Data Structures",
-            Code = "CS201",
-            Credits = 4
-        },
-        new Domain.Entities.Course
-        {
-            Id = Guid.NewGuid(),
-            Title = "Database Systems",
-            Code = "CS301",
-            Credits = 3
-        }
-    );
-
-    dbContext.SaveChanges();
-}*/
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
