@@ -32,6 +32,7 @@ using System.Security.Claims;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using System.IdentityModel.Tokens.Jwt;
+using Api.Common.Authorization;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -57,6 +58,8 @@ builder.Services.AddScoped<IQueryHandler<GetAllAdmissionsQuery, Result<GetAllAdm
 builder.Services.AddScoped<ICommandHandler<RegisterCommand, Result<RegisterResponse>>,RegisterCommandHandler>();
 builder.Services.AddScoped<ICommandHandler<LoginCommand, Result<LoginResponse>>,LoginCommandHandler>();
 builder.Services.AddHostedService<Infrastructure.BackgroundJobs.RevokedTokenCleanupService>();
+
+builder.Services.AddAppAuthorization();
 
 
 builder.Services.AddScoped<Application.Abstractions.IPasswordHasher,Infrastructure.Authentication.PasswordHasher>();
@@ -156,7 +159,27 @@ var app = builder.Build();
 await app.Services.MigrateAndSeedAsync();
 
 app.UseAuthentication(); // who are you?
-app.UseAuthorization(); // are you allowed?
+
+app.UseStatusCodePages(async context =>
+{
+    var response = context.HttpContext.Response;
+    if (response.StatusCode is StatusCodes.Status401Unauthorized
+    or StatusCodes.Status403Forbidden)
+    {
+        response.ContentType = "application/problem+json";
+        await response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+        {
+            Status = response.StatusCode,
+            Title = response.StatusCode == StatusCodes.Status401Unauthorized
+        ? "Unauthorized" : "Forbidden",
+            Detail = response.StatusCode == StatusCodes.Status401Unauthorized
+        ? "Authentication is required to access this resource."
+        : "You do not have permission to perform this action."
+        });
+    }
+});
+
+    app.UseAuthorization(); // are you allowed?
 
 // Configure the HTTP request pipeline
 if (app.Environment.IsDevelopment())
